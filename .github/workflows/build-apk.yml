@@ -20,8 +20,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-
-
             - name: Install Android SDK
         run: |
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
