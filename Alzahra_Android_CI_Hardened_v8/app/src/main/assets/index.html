@@ -1,0 +1,499 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>حضانة الزهراء | دخول الموظفين</title><style>:root{font-family:'Neo Sans Arabic',Tahoma,Arial,sans-serif;color:#14263d;background:#f3f7fc}*{box-sizing:border-box}body{margin:0}.shell{max-width:790px;margin:35px auto;padding:16px}header{display:flex;gap:18px;align-items:center;margin-bottom:24px}.mark{display:grid;place-items:center;background:#1c5691;color:white;border-radius:20px;width:86px;height:86px;font-weight:700}h1{font-size:1.45rem;margin:0}header p{color:#b22e77;margin:6px 0}.panel{background:white;border:1px solid #dbe5f0;border-radius:18px;padding:24px;margin-bottom:18px;box-shadow:0 4px 22px #133e6310}label{display:block;font-weight:bold;margin:15px 0}input{display:block;width:100%;padding:13px;border:1px solid #bacbdc;border-radius:9px;margin-top:6px;direction:ltr;text-align:left}button{background:#1c5691;border:0;color:white;border-radius:9px;padding:12px 18px;cursor:pointer}.secondary{background:#eef3fa;color:#1c5691}.hidden{display:none!important}.top{display:flex;justify-content:space-between;align-items:center}.chip{display:inline-block;background:#eaf2fa;border-radius:20px;padding:7px 12px;margin:5px}.assignment{border:1px solid #dbe5f0;border-radius:10px;padding:12px;margin:8px 0}.assignment button{margin-right:10px}.muted{color:#687b8c;font-size:.9rem}#status{color:#9a285b;min-height:24px}ul{line-height:2}
+
+#adminStats table{width:100%;border-collapse:collapse;margin-top:1rem}#adminStats th,#adminStats td{padding:.7rem;border-bottom:1px solid #dce2e8;text-align:right}#adminStats th{background:#edf3f9}
+
+select{display:block;width:100%;padding:12px;border:1px solid #bacbdc;border-radius:9px;margin-top:6px;background:white}#financeInvoices{overflow-x:auto}#financeInvoices table{border-collapse:collapse;width:100%;font-size:.88rem}#financeInvoices td,#financeInvoices th{padding:8px;border-bottom:1px solid #ddd;white-space:nowrap;text-align:right}.receipt{border:2px dashed #1c5691;padding:20px;margin-top:15px;background:white}@media print{body *{visibility:hidden!important}#receipt,#receipt *{visibility:visible!important}#receipt{position:absolute;inset:0;border:0}#printReceipt{display:none!important}}
+</style><meta name="theme-color" content="#1c5691"></head><body><main class="shell"><header><span class="mark">الزهراء</span><div><h1>حضانة الزهراء النموذجية</h1><p>26 عامًا من الثقة والقيم والعطاء</p></div></header><section id="setup" class="panel hidden"><h2>إعداد الاتصال</h2><p>ضع عنوان مشروع Supabase والمفتاح العام (publishable/anon) فقط. لا تضع مفتاح service_role هنا أبدًا.</p><label>Project URL<input id="url" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off"></label><label>Publishable key<input id="key" type="text" autocomplete="off"></label><button id="connect">اتصال</button></section><section id="mfaPanel" class="panel hidden"><h2>تفعيل التحقق بخطوتين لحساب المالك</h2><p>بعد تسجيل الدخول اضغط «إنشاء رمز QR»، وامسحه بتطبيق Google Authenticator، ثم أدخل الرمز المكوّن من 6 أرقام.</p><button type="button" id="mfaStart">إنشاء رمز QR</button><div id="mfaQr"></div><div id="mfaManual" class="hidden"><p><strong>إعداد يدوي على نفس الهاتف:</strong> افتح Google Authenticator ← + ← إدخال مفتاح إعداد، واكتب اسم الحساب «حضانة الزهراء» والصق المفتاح التالي. اختر «حسب الوقت».</p><label>مفتاح الإعداد<input id="mfaSecret" type="text" readonly autocomplete="off" dir="ltr"></label><button type="button" class="secondary" id="mfaCopy">نسخ المفتاح</button><p class="muted">المفتاح سري. لا ترسله لأحد ولا تحفظ له لقطة شاشة.</p></div><label>رمز التحقق<input id="mfaCode" inputmode="numeric" maxlength="6" placeholder="000000"></label><button type="button" id="mfaVerify">تأكيد الرمز</button><p id="mfaStatus" role="status"></p></section><section id="login" class="panel hidden"><h2>تسجيل الدخول — نسخة تجريبية</h2><p>كل موظفة تستخدم بيانات دخولها الخاصة؛ الصلاحيات تُحدد من الخادم، مش من الكود المكتوب على الشاشة.</p><form id="loginForm"><label>البريد الإلكتروني<input id="email" type="email" required autocomplete="username"></label><label>كلمة المرور<input id="password" type="password" required autocomplete="current-password"></label><button type="submit">دخول</button></form></section><section id="dashboard" class="panel hidden"><div class="top"><h2>لوحة حسابي</h2><button id="logout" class="secondary">خروج</button></div><p id="identity"></p><div id="roles"></div><section id="admin" class="hidden"><h3>متابعة القيد والفصول</h3><label>الفرع<select id="adminBranch"></select></label><button id="refreshAdmin" type="button">تحديث الإحصائيات</button><div id="adminStats" aria-live="polite"></div><h3>كشف فصل للإدارة</h3><label>الفصل<select id="adminClass"></select></label><button id="loadAdminRoster" type="button">عرض كشف الفصل</button><div id="adminRoster" aria-live="polite"></div></section><section id="nurseryManagement" class="panel hidden">
+<h3>إدارة فصول الحضانة</h3>
+<p class="muted">الفصول المعتمدة: براعم، تمهيدي أ وب، KG1 أ وب، KG2 أ وب. إضافة الفصول تتطلب سماح قاعدة البيانات لحساب الإدارة.</p>
+<button type="button" id="seedClasses">إضافة الفصول السبعة الناقصة</button>
+<p id="seedStatus" role="status"></p>
+<h3>الهيكل الإداري والتعليمي</h3>
+<div id="staffReference"></div>
+<section class="panel" id="nurseryPlan"><h3>الخطة الدراسية المعتمدة</h3><p class="muted">الأحد إلى الخميس — استقبال ٨:٠٠–٨:٣٠، دراسة ٨:٣٠–١٢:٠٠. هذه بيانات مرجعية داخل التطبيق وليست جدول حصص نهائيًا.</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>المرحلة</th><th>فصولها</th><th>الإنجليزي أسبوعيًا</th></tr></thead><tbody><tr><td>براعم</td><td>براعم</td><td>حصة واحدة</td></tr><tr><td>تمهيدي</td><td>أ / ب</td><td>حصتان</td></tr><tr><td>KG1</td><td>أ / ب</td><td>٤ حصص</td></tr><tr><td>KG2</td><td>أ / ب</td><td>٥ حصص</td></tr></tbody></table></div><p>المواد: عربي، حساب (رياضيات)، قرآن، إنجليزي.</p><p class="muted">الانتقالات المعروفة: ٩:١٥ و١١:٠٠. توجد فواصل قصيرة واستراحة؛ لم يُعتمد هنا توزيع تفصيلي لكل حصة.</p></section><h3>تجهيز ملفات الأطفال</h3>
+<p class="muted">المراجعة والاستيراد من CSV محليان فقط؛ حفظ طفل واحد يتطلب تطبيق ترحيل 020 في Supabase والتحقق من توافقه مع الجداول والصلاحيات أولًا. لا تُخزّن البيانات محليًا بعد إغلاق الصفحة. يمكن تنزيل نموذج CSV فارغ لتجميع بيانات الأطفال بأمان في جهاز الإدارة.</p>
+<button type="button" id="downloadChildTemplate">تنزيل نموذج قيد الأطفال CSV</button><div class="assignment"><h4>استيراد كشف الأطفال للمراجعة</h4><p class="muted">ارفع ملف CSV بنفس عناوين النموذج. تتم المراجعة داخل المتصفح فقط؛ لا يُرفع الملف إلى Supabase ولا يتم حفظه تلقائيًا.</p><label>ملف كشف الأطفال CSV<input type="file" id="childCsvFile" accept=".csv,text/csv" style="direction:rtl"></label><div id="childCsvStatus" role="status"></div><div id="childCsvPreview" style="overflow-x:auto"></div><p class="muted">يمكن اختيار صف سليم من المعاينة لنقل بياناته إلى نموذج قيد طفل واحد. لا يتم الحفظ تلقائيًا.</p><button type="button" id="clearChildCsv" class="secondary">مسح المعاينة من الصفحة</button></div>
+<h4>مراجعة نموذج القيد</h4>
+<form id="childDraftForm"><label>اسم الطفل رباعي<input id="draftChildName" type="text" maxlength="160" required dir="rtl" style="direction:rtl;text-align:right"></label>
+<label>الفصل<select id="draftChildClass" required><option value="">اختر الفصل</option></select></label>
+<label>تاريخ الميلاد<input id="draftChildDob" type="date" required></label>
+<label>رقم قيد داخلي (اختياري)<input id="draftChildNumber" type="text" maxlength="40"></label>
+<button type="submit">مراجعة البيانات محليًا</button></form><p id="childDraftStatus" role="status"></p>
+<div id="childDraftReview" class="hidden assignment"></div><button type="button" id="saveReviewedChild" disabled>حفظ الطفل في قاعدة البيانات</button><p id="childSaveStatus" role="status"></p>
+</section><section id="finance" class="hidden"><h3>المصروفات والتحصيل</h3><p>تظهر للمالك والمحاسب بعد التحقق الإضافي من الهوية.</p><label>الفرع<select id="financeBranch"></select></label><button id="refreshFinance" type="button">عرض التقرير المالي</button><div id="financeSummary" aria-live="polite"></div><h4>إصدار فاتورة جديدة</h4><form id="invoiceForm"><label>الطفل<select id="invoiceChild" required></select></label><label>نوع المصروف<select id="invoiceCategory"><option value="monthly">مصروفات شهرية</option><option value="books">كتب</option><option value="uniform">زي مدرسي</option><option value="activity">نشاط</option><option value="other">أخرى</option></select></label><label>القيمة بالجنيه<input id="invoiceAmount" type="number" min="0.01" step="0.01" required></label><label>تاريخ الاستحقاق<input id="invoiceDue" type="date" required></label><button type="submit">إصدار الفاتورة</button></form><h4>تسجيل دفعة</h4><form id="paymentForm"><label>الفاتورة<select id="paymentInvoice" required></select></label><label>قيمة الدفعة بالجنيه<input id="paymentAmount" type="number" min="0.01" step="0.01" required></label><button type="submit">تسجيل الدفع وإظهار الإيصال</button></form><p id="financeActionStatus" role="status" aria-live="polite"></p><section id="receipt" class="receipt hidden"><div id="receiptContent"></div><button id="printReceipt" type="button">طباعة الإيصال</button></section><h4>المتأخرات حتى تاريخ محدد</h4><label>تاريخ التقرير<input id="overdueDate" type="date"></label><button id="loadOverdue" type="button">عرض المتأخرات</button><div id="overdueReport" aria-live="polite"></div><h4>التقرير المالي الشهري</h4><p class="muted">الفواتير تُحسب حسب شهر الاستحقاق، والتحصيل حسب تاريخ الدفع الفعلي بتوقيت القاهرة؛ الرقمان ليسا صافي الربح.</p><label>من شهر<input id="reportFrom" type="month"></label><label>إلى شهر<input id="reportTo" type="month"></label><button id="loadMonthly" type="button">عرض التقرير الشهري</button><div id="monthlyReport" aria-live="polite"></div><h4>آخر الفواتير والأرصدة</h4><div id="financeInvoices" aria-live="polite"></div></section><section id="attendancePanel" class="hidden"><h3>الحضور والانصراف</h3><p class="muted">الكشف للمقيدين فقط. الخروج يتطلب شخص استلام معتمد.</p><label>الفرع<select id="attendanceBranch"></select></label><label>تاريخ الكشف<input id="attendanceDate" type="date"></label><button id="attendanceRefresh" type="button">تحديث كشف اليوم</button><div id="attendanceReport" aria-live="polite"></div><h4>تسجيل حركة</h4><form id="attendanceForm"><label>الطفل<select id="attendanceChild" required></select></label><label>الحركة<select id="attendanceKind"><option value="in">حضور</option><option value="out">انصراف</option></select></label><label>الشخص المستلم المعتمد<select id="attendancePickup"></select></label><button type="submit">تسجيل الحركة</button></form><p id="attendanceStatus" role="status"></p></section><section id="evaluationAdmin" class="hidden"><h3>اعتماد تقييمات الأطفال</h3><label>الفرع<select id="evaluationBranch"></select></label><button type="button" id="loadPending">عرض التقييمات المعلقة</button><div id="pendingEvaluations" aria-live="polite"></div></section><section id="parentPanel" class="hidden"><h3>متابعة ولي الأمر</h3><p>تظهر التقييمات المعتمدة فقط.</p><label>الفرع<select id="parentBranch"></select></label><label>الطفل<select id="parentChild"></select></label><button type="button" id="loadParentEvaluations">عرض التقييمات</button><div id="parentEvaluations" aria-live="polite"></div></section><section id="teacher" class="hidden"><h3>تكليفاتي الدراسية</h3><div id="assignments"></div><h3>كشف الأطفال</h3><div id="roster"></div><h3>تقييم مادة شهري</h3><form id="evaluationForm"><label>الطفل<select id="evalChild" required></select></label><label>الشهر<input id="evalMonth" type="month" required></label><label>التقييم<select id="evalRating"><option value="5">5 — ممتاز</option><option value="4">4 — جيد جدًا</option><option value="3">3 — جيد</option><option value="2">2 — يحتاج دعم</option><option value="1">1 — يحتاج متابعة</option></select></label><label>ملاحظات<textarea id="evalNotes" maxlength="2000"></textarea></label><button type="submit">حفظ وإرسال للمشرفة</button></form><p id="evalStatus" role="status"></p></section><p class="muted">نظام تجريبي: اختبر الصلاحيات والتحصيل على بيئة تطوير قبل التشغيل الحقيقي.</p></section><p id="status" role="status" aria-live="polite"></p></main><script type="module">const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.49.10');
+const $ = (id) => document.getElementById(id);
+let client = null;
+const show = (id, yes) => $(id).classList.toggle('hidden', !yes);
+const status = (message) => { $('status').textContent = message; };
+const saved = {url: 'https://djhbtyvlqzbouqzfwpbf.supabase.co', key: 'sb_publishable_5bEe89T4x8hfcR203RzY2w_D0Yi3n5A'};
+if (saved) { $('url').value = saved.url; $('key').value = saved.key; }
+function connect() {
+  const url = $('url').value.trim(), key = $('key').value.trim();
+  if (!/^https:\/\/[^/]+\.supabase\.co\/?$/.test(url) || !key) throw new Error('تحقق من عنوان Supabase والمفتاح العام');
+  client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: true } });
+  
+  show('setup', false); show('login', true); status('');
+}
+$('connect').onclick = () => { try { connect(); } catch(e) { status(e.message); } };
+const draftClassSelect=$('draftChildClass');
+for(const name of ['براعم','تمهيدي أ','تمهيدي ب','KG1 أ','KG1 ب','KG2 أ','KG2 ب']){const o=document.createElement('option');o.value=name;o.textContent=name;draftClassSelect.append(o);}
+$('downloadChildTemplate').onclick=()=>{
+ const columns=['رقم القيد','اسم الطفل رباعي','تاريخ الميلاد','الفصل','اسم ولي الأمر','رقم هاتف ولي الأمر','ملاحظات إدارية'];
+ const csv='\uFEFF'+columns.join(',')+'\r\n';
+ if(window.AlzahraAndroid && typeof window.AlzahraAndroid.saveCsv==='function'){window.AlzahraAndroid.saveCsv(csv);return;}
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='نموذج_قيد_أطفال_الزهراء.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+// CSV preview is local-only: no persistence, logging, or network request.
+function parseNurseryCsv(input){
+ const rows=[];let row=[],field='',quoted=false;
+ for(let i=0;i<input.length;i++){
+  const c=input[i];
+  if(c==='"') {if(quoted&&input[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}
+  else if(c===','&&!quoted){row.push(field);field='';}
+  else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&input[i+1]==='\n')i++;row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field='';}
+  else field+=c;
+ }
+ if(quoted)throw new Error('علامات الاقتباس في CSV غير مكتملة');
+ row.push(field);if(row.some(v=>v.trim()))rows.push(row);
+ return rows;
+}
+const csvHeaders=['رقم القيد','اسم الطفل رباعي','تاريخ الميلاد','الفصل','اسم ولي الأمر','رقم هاتف ولي الأمر','ملاحظات إدارية'];
+$('childCsvFile').onchange=async()=>{
+ const file=$('childCsvFile').files?.[0],out=$('childCsvStatus'),preview=$('childCsvPreview');
+ preview.replaceChildren();out.textContent='';if(!file)return;
+ if(file.size>3*1024*1024){out.textContent='الملف كبير جدًا. الحد الأقصى 3 ميجابايت.';return;}
+ try{
+  const text=(await file.text()).replace(/^\uFEFF/,'');
+  const rows=parseNurseryCsv(text);if(!rows.length)throw new Error('الملف فارغ');
+  const heads=rows.shift().map(x=>x.trim());
+  const indexes=csvHeaders.map(h=>heads.indexOf(h));
+  if(indexes.some(i=>i<0))throw new Error('عناوين الأعمدة غير مطابقة للنموذج. استخدم نموذج CSV من التطبيق.');
+  if(rows.length>3000)throw new Error('الحد الأقصى للمعاينة 3000 طفل');
+  const validClasses=new Set(nurseryClasses),seen=new Set();let errors=0;let selectable=0;
+  const table=document.createElement('table');table.style='width:100%;border-collapse:collapse;font-size:.85rem';
+  const header=document.createElement('tr');for(const h of ['الصف','اسم الطفل','الفصل','النتيجة']){const th=document.createElement('th');th.textContent=h;header.append(th);}table.append(header);
+  rows.forEach((row,i)=>{
+   const values=indexes.map(j=>(row[j]||'').trim());const [number,name,dob,cls]=values;
+   const issues=[];
+   if(name.length<3||name.length>160)issues.push('اسم غير صالح');if(number.length>40)issues.push('رقم القيد طويل');if(!validClasses.has(cls))issues.push('فصل غير معروف');
+   if(!isValidNurseryBirthDate(dob))issues.push('تاريخ غير صحيح أو خارج المدى');
+   const key=number?'N:'+number:'C:'+name+'|'+dob;
+   if(seen.has(key))issues.push('تكرار محتمل');seen.add(key);
+   if(issues.length)errors++;
+   if(i<100){const tr=document.createElement('tr');for(const v of [i+2,name,cls,issues.join('، ')||'جاهز للمراجعة']){const td=document.createElement('td');td.style='padding:7px;border-bottom:1px solid #dbe5f0';td.textContent=String(v);tr.append(td);}if(!issues.length){const td=document.createElement('td');const btn=document.createElement('button');btn.type='button';btn.textContent='نقل للنموذج';btn.onclick=()=>{ $('draftChildName').value=name;$('draftChildClass').value=cls;$('draftChildDob').value=dob;$('draftChildNumber').value=number;invalidateNurseryReview();$('childDraftStatus').textContent='تم نقل بيانات الصف إلى النموذج. راجعها ثم اضغط مراجعة البيانات محليًا.';$('childDraftForm').scrollIntoView({behavior:'smooth',block:'center'});};td.append(btn);tr.append(td);selectable++;}table.append(tr);}
+  });
+  preview.append(table);out.textContent=`تمت مراجعة ${rows.length} صفًا؛ ${errors} صف به ملاحظات. تظهر أول 100 صف فقط. لم يتم حفظ أو إرسال أي بيانات.`;
+ }catch(err){out.textContent='تعذر قراءة الملف: '+err.message;}
+};
+$('clearChildCsv').onclick=()=>{$('childCsvFile').value='';$('childCsvStatus').textContent='تم مسح المعاينة.';$('childCsvPreview').replaceChildren();};
+
+function isValidNurseryBirthDate(dob){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dob))return false;
+ const d=new Date(dob+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==dob)return false;
+ const now=new Date();const today=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+ const oldest=new Date(today);oldest.setUTCFullYear(oldest.getUTCFullYear()-15);
+ return d<=today&&d>=oldest;
+}
+function invalidateNurseryReview(){reviewedChild=null;$('saveReviewedChild').disabled=true;show('childDraftReview',false);}
+let reviewedChild=null;
+$('childDraftForm').onsubmit=e=>{
+ e.preventDefault();const name=$('draftChildName').value.trim(),cls=draftClassSelect.value,dob=$('draftChildDob').value,num=$('draftChildNumber').value.trim();
+ invalidateNurseryReview();
+ if(!name||!cls||!dob){$('childDraftStatus').textContent='أكمل البيانات الأساسية.';return;}
+ if(name.length<3||name.length>160||num.length>40||!isValidNurseryBirthDate(dob)){$('childDraftStatus').textContent='راجع الاسم ورقم القيد وتاريخ الميلاد (حتى 15 سنة سابقة).';return;}
+ const review=$('childDraftReview');review.replaceChildren();
+ for(const [k,v] of [['اسم الطفل',name],['الفصل',cls],['تاريخ الميلاد',dob],['رقم القيد',num||'لم يُحدد']]){const line=document.createElement('p');line.textContent=k+': '+v;review.append(line);}
+ reviewedChild={name,cls,dob,num};$('saveReviewedChild').disabled=false;
+ show('childDraftReview',true);$('childDraftStatus').textContent='تمت المراجعة. اضغط حفظ لإرسال البيانات بعد تطبيق ترحيل 020 على قاعدة التطوير.';
+};
+$('saveReviewedChild').onclick=async()=>{
+ const b=$('saveReviewedChild'),out=$('childSaveStatus'),p=reviewedChild;
+ if(!p){out.textContent='راجع بيانات الطفل أولًا.';return;}
+ if(!client){out.textContent='يجب الاتصال بقاعدة البيانات وتسجيل الدخول أولًا.';return;}
+ const branch=$('adminBranch').value;
+ if(!branch){out.textContent='لا يوجد فرع إداري محدد.';return;}
+ b.disabled=true;out.textContent='جاري الحفظ...';
+ try{
+  const {data,error}=await client.rpc('register_nursery_child',{p_branch:branch,p_class_name:p.cls,p_child_name:p.name,p_birth_date:p.dob,p_enrollment_number:p.num||null});
+  if(error)throw error;
+  out.textContent='تم حفظ الطفل بنجاح. رقم السجل: '+data;
+  reviewedChild=null;$('childDraftForm').reset();show('childDraftReview',false);
+  await loadAdminOverview(branch);await loadAdminClasses(branch);
+ }catch(e){out.textContent='لم يتم تأكيد الحفظ: '+e.message+' — لا تعيد المحاولة قبل التأكد من كشف الفصل.';}
+ finally{b.disabled=!reviewedChild;}
+};
+['draftChildName','draftChildClass','draftChildDob','draftChildNumber'].forEach(id=>$(id).addEventListener('input',()=>{invalidateNurseryReview();}));
+const nurseryClasses=['براعم','تمهيدي أ','تمهيدي ب','KG1 أ','KG1 ب','KG2 أ','KG2 ب'];
+const nurseryStaff=[
+ ['براعم','أماني'],['تمهيدي أ','حنان'],['تمهيدي ب','آية'],
+ ['حساب KG','هند'],['قرآن','فايزة وأماني'],['إنجليزي KG','نادية'],
+ ['وسائل وبديل','شاهندة'],['مشرفة','إيمان نصر'],['مديرة','أماني عمر']
+];
+const staffList=document.createElement('ul');
+for(const [role,name] of nurseryStaff){const li=document.createElement('li');li.textContent=role+' — '+name;staffList.append(li);}
+$('staffReference').append(staffList);
+$('seedClasses').onclick=async()=>{
+ const branch=$('adminBranch').value,button=$('seedClasses'),out=$('seedStatus');
+ if(!branch){out.textContent='اختَر الفرع أولًا.';return;}
+ button.disabled=true;out.textContent='جاري فحص الفصول الحالية...';
+ try{
+  const {data,error}=await client.from('classes').select('name').eq('branch_id',branch);
+  if(error)throw error;
+  const existing=new Set((data||[]).map(x=>x.name));
+  const missing=nurseryClasses.filter(x=>!existing.has(x));
+  if(!missing.length){out.textContent='الفصول السبعة موجودة بالفعل.';await loadAdminClasses(branch);return;}
+  let added=0;
+  for(const name of missing){
+   const result=await client.from('classes').insert({branch_id:branch,name});
+   if(result.error){out.textContent='تمت إضافة '+added+' فصل، وتوقفت العملية عند '+name+': '+result.error.message+'. يلزم ضبط صلاحيات أو بنية قاعدة البيانات.';await loadAdminClasses(branch);return;}
+   added++;
+  }
+  out.textContent='تمت إضافة '+added+' فصل بنجاح.';
+  await loadAdminClasses(branch);await loadAdminOverview(branch);
+ }catch(e){out.textContent='تعذر إكمال الإضافة: '+e.message;}
+ finally{button.disabled=false;}
+};
+
+$('loginForm').onsubmit = async (event) => {
+  event.preventDefault(); status('جاري التحقق...');
+  const { data, error } = await client.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  $('password').value = '';
+  if (error) { status('تعذر تسجيل الدخول. تحقق من بيانات الحساب.'); return; }
+  await loadDashboard(data.user);
+};
+async function loadDashboard(user) {
+  const { data: access, error } = await client.rpc('my_access');
+  if (error) { show('mfaPanel', true); status('قد يلزم تفعيل التحقق بخطوتين لحساب المالك.'); return; }
+  show('login', false); show('dashboard', true);
+  $('identity').textContent = `الحساب: ${user.email ?? 'مستخدم'}`;
+  $('roles').replaceChildren();
+  for (const r of access || []) {
+    const span = document.createElement('span'); span.className='chip';
+    span.textContent = `${r.branch_name} — ${r.role}`; $('roles').append(span);
+  }
+  const adminBranches = [...new Map((access || []).filter(r => ['owner','manager','supervisor'].includes(r.role)).map(r => [r.branch_id, r])).values()];
+  show('admin', adminBranches.length > 0); show('nurseryManagement', adminBranches.length > 0);
+  $('adminBranch').replaceChildren();
+  for (const b of adminBranches) { const option=document.createElement('option'); option.value=b.branch_id; option.textContent=b.branch_name; $('adminBranch').append(option); }
+  if (adminBranches.length) { await loadAdminOverview(adminBranches[0].branch_id); await loadAdminClasses(adminBranches[0].branch_id); }
+  const financeBranches = [...new Map((access || []).filter(r => ['owner','accountant'].includes(r.role)).map(r => [r.branch_id,r])).values()];
+  show('finance', financeBranches.length > 0);
+  $('financeBranch').replaceChildren();
+  for (const b of financeBranches) { const o=document.createElement('option');o.value=b.branch_id;o.textContent=b.branch_name;$('financeBranch').append(o); }
+  if (financeBranches.length) { await loadFinance(financeBranches[0].branch_id); await loadFinanceChildren(financeBranches[0].branch_id); }
+  const attendanceBranches=[...new Map((access||[]).filter(r=>['owner','manager','supervisor','reception'].includes(r.role)).map(r=>[r.branch_id,r])).values()];
+  show('attendancePanel',attendanceBranches.length>0);
+  $('attendanceBranch').replaceChildren();
+  for(const b of attendanceBranches){const o=document.createElement('option');o.value=b.branch_id;o.textContent=b.branch_name;$('attendanceBranch').append(o);}
+  if(attendanceBranches.length)await loadAttendance(attendanceBranches[0].branch_id);
+  const teacherBranch = (access || []).find(r => r.role === 'teacher');
+  show('teacher', !!teacherBranch);
+  if (teacherBranch) await loadAssignments(teacherBranch.branch_id);
+  initEvaluationPanels(access || []);
+  status(access?.length ? '' : 'لا توجد صلاحيات نشطة لهذا الحساب، أو يلزم تحقق إضافي.'); if(!access?.length)show('mfaPanel',true);
+}
+async function loadAssignments(branchId) {
+  const { data, error } = await client.rpc('my_teacher_assignments', { p_branch: branchId });
+  $('assignments').replaceChildren();
+  if (error) { status('تعذر تحميل التكليفات'); return; }
+  for (const item of data || []) {
+    const row = document.createElement('div'); row.className='assignment';
+    const title = document.createElement('strong'); title.textContent=`${item.class_name} — ${item.subject_name}`;
+    const button = document.createElement('button'); button.textContent='عرض الأطفال';
+    button.onclick = () => { selectedAssignment={branch:branchId,subject:item.subject_id}; loadRoster(branchId,item.class_id,item.subject_id); };
+    row.append(title,button); $('assignments').append(row);
+  }
+  if (!data?.length) $('assignments').textContent='لا توجد مواد مكلفة بها حاليًا.';
+}
+async function loadRoster(branchId,classId,subjectId) {
+  $('roster').textContent='جاري تحميل الكشف...';
+  const { data, error } = await client.rpc('my_subject_roster', { p_branch:branchId,p_class:classId,p_subject:subjectId });
+  if (error) { $('roster').textContent='غير مسموح بعرض هذا الكشف أو حدث خطأ.'; return; }
+  const list=document.createElement('ul');
+  for (const child of data || []) { const li=document.createElement('li'); li.textContent=child.child_name; list.append(li); }
+  $('roster').replaceChildren(list);
+  const options=$('evalChild'); options.replaceChildren(); for(const child of data||[]){const o=document.createElement('option');o.value=child.child_id; o.textContent=child.child_name;options.append(o);}
+}
+$('logout').onclick = async () => { await client.auth.signOut(); show('dashboard',false); show('login',true); $('roster').replaceChildren(); status('تم تسجيل الخروج.'); };
+
+async function loadAdminOverview(branchId) {
+  $('adminStats').textContent='جاري تحميل الإحصائيات...';
+  const {data,error}=await client.rpc('admin_enrollment_overview',{p_branch:branchId});
+  if (error) { $('adminStats').textContent='تعذر تحميل الإحصائيات. تحقق من الصلاحيات والتحقق الإضافي وترحيل 008.'; return; }
+  const table=document.createElement('table');
+  const head=document.createElement('tr');
+  for (const h of ['القسم','الحالة / الفصل','العدد']) {const th=document.createElement('th');th.textContent=h;head.append(th);} table.append(head);
+  for (const item of data || []) {
+    const tr=document.createElement('tr');
+    for (const value of [item.metric==='class'?'فصل':'حالة قيد',item.label,item.total]) {const td=document.createElement('td');td.textContent=String(value);tr.append(td);}table.append(tr);
+  }
+  $('adminStats').replaceChildren(table);
+}
+$('refreshAdmin').onclick=()=> {if ($('adminBranch').value) loadAdminOverview($('adminBranch').value);};
+$('adminBranch').onchange=async()=>{ $('adminRoster').replaceChildren(); await loadAdminOverview($('adminBranch').value); await loadAdminClasses($('adminBranch').value); };
+
+async function loadAdminClasses(branchId) {
+  const select=$('adminClass'); select.replaceChildren();
+  // Class names are returned through the same RLS-protected table used elsewhere.
+  const {data,error}=await client.from('classes').select('id,name').eq('branch_id',branchId).order('name');
+  if(error){$('adminRoster').textContent='تعذر قراءة الفصول.';return;}
+  for(const cl of data||[]){const opt=document.createElement('option');opt.value=cl.id;opt.textContent=cl.name;select.append(opt);}
+}
+async function loadAdminRoster() {
+  const branchId=$('adminBranch').value, classId=$('adminClass').value;
+  if(!branchId||!classId){$('adminRoster').textContent='اختر فصلًا أولًا.';return;}
+  $('adminRoster').textContent='جاري تحميل الكشف...';
+  const {data,error}=await client.rpc('admin_class_roster',{p_branch:branchId,p_class:classId});
+  if(error){$('adminRoster').textContent='تعذر عرض الكشف؛ تحقق من صلاحيات الإدارة وترحيل 009.';return;}
+  const list=document.createElement('ol');
+  for(const child of data||[]){const li=document.createElement('li');li.textContent=`${child.enrollment_number ? 'قيد '+child.enrollment_number+' — ' : 'بدون رقم قيد — '}${child.child_name}`;list.append(li);}
+  $('adminRoster').replaceChildren(list);
+  if(!data?.length)$('adminRoster').textContent='لا يوجد أطفال مقيدون في هذا الفصل.';
+}
+$('loadAdminRoster').onclick=loadAdminRoster;
+
+async function loadFinance(branchId) {
+  if (!branchId) return;
+  $('financeSummary').textContent='جاري تحميل التقرير...';
+  $('financeInvoices').replaceChildren();
+  const [summary, invoices] = await Promise.all([
+    client.rpc('finance_overview',{p_branch:branchId}),
+    client.rpc('finance_invoice_balances',{p_branch:branchId,p_limit:100})
+  ]);
+  if (summary.error || invoices.error) {
+    $('financeSummary').textContent='تعذر عرض التقرير. تأكد من صلاحيات الحساب وMFA وترحيل 011.';
+    return;
+  }
+  const totals=summary.data?.[0];
+  if (!totals) { $('financeSummary').textContent='لا توجد بيانات مالية.'; return; }
+  const currency=n=>`${Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})} ج.م`;
+  const labels=[['عدد الفواتير',totals.invoice_count],['إجمالي الفواتير',currency(totals.invoiced_total)],['إجمالي المدفوعات',currency(totals.collected_total)],['الرصيد الإجمالي',currency(totals.outstanding_total)]];
+  const ul=document.createElement('ul');
+  for(const [name,value] of labels){const li=document.createElement('li');li.textContent=`${name}: ${value}`;ul.append(li);}
+  $('financeSummary').replaceChildren(ul);
+  const table=document.createElement('table');const head=document.createElement('tr');
+  for(const label of ['القيد','الطفل','النوع','الاستحقاق','الفاتورة','المدفوع','المتبقي']){const th=document.createElement('th');th.textContent=label;head.append(th);}table.append(head);
+  for(const item of invoices.data||[]){const tr=document.createElement('tr');
+    for(const val of [item.enrollment_number||'—',item.child_name,item.category,item.due_date,currency(item.invoice_amount),currency(item.paid_amount),currency(item.balance)]){
+      const td=document.createElement('td');td.textContent=String(val??'');tr.append(td);
+    }table.append(tr);
+  }
+  $('financeInvoices').replaceChildren(table);
+  const select=$('paymentInvoice'); select.replaceChildren();
+  for (const item of invoices.data||[]) if(Number(item.balance)>0) {
+    const option=document.createElement('option');option.value=item.invoice_id;
+    option.textContent=`${item.enrollment_number||'—'} — ${item.child_name} — ${currency(item.balance)} متبقي`;
+    select.append(option);
+  }
+
+  if (!invoices.data?.length) $('financeInvoices').textContent='لا توجد فواتير.';
+}
+$('refreshFinance').onclick=()=>loadFinance($('financeBranch').value);
+$('financeBranch').onchange=async()=>{ await loadFinance($('financeBranch').value); await loadFinanceChildren($('financeBranch').value); }; 
+
+async function loadFinanceChildren(branchId) {
+  const select=$('invoiceChild');select.replaceChildren();
+  const {data,error}=await client.rpc('finance_child_options',{p_branch:branchId});
+  if(error){$('financeActionStatus').textContent='تعذر تحميل قائمة الأطفال. تأكد من ترحيل 013.';return;}
+  for(const child of data||[]){const o=document.createElement('option');o.value=child.child_id;o.textContent=`${child.enrollment_number||'—'} — ${child.child_name}`;select.append(o);}
+}
+function financeStatus(message){$('financeActionStatus').textContent=message;}
+function newRequestKey(){return crypto.randomUUID();}
+// A stable idempotency key is reused if the request is retried after a network failure.
+let invoiceRequest=null,paymentRequest=null;
+$('invoiceForm').onsubmit=async e=>{
+ e.preventDefault();const button=e.currentTarget.querySelector('button');button.disabled=true;
+ const branch=$('financeBranch').value;
+ const payload={p_branch:branch,p_child:$('invoiceChild').value,p_category:$('invoiceCategory').value,p_amount:Number($('invoiceAmount').value),p_due_date:$('invoiceDue').value};
+ const signature=JSON.stringify(payload);
+ if(!invoiceRequest||invoiceRequest.signature!==signature) invoiceRequest={signature,key:newRequestKey()};
+ try{financeStatus('جاري إصدار الفاتورة...');const {data,error}=await client.rpc('create_nursery_invoice',{...payload,p_request_key:invoiceRequest.key});if(error)throw error;
+ financeStatus('تم إصدار الفاتورة برقم '+data);invoiceRequest=null;await loadFinance(branch);
+ }catch(err){financeStatus('لم يكتمل التأكيد؛ لا تعيد إنشاء فاتورة أخرى بنفس البيانات قبل مراجعة السجل. '+err.message);}
+ finally{button.disabled=false;}
+};
+$('paymentForm').onsubmit=async e=>{
+ e.preventDefault();const button=e.currentTarget.querySelector('button');button.disabled=true;
+ const branch=$('financeBranch').value;
+ const payload={p_branch:branch,p_invoice:$('paymentInvoice').value,p_amount:Number($('paymentAmount').value)};
+ const signature=JSON.stringify(payload);
+ if(!paymentRequest||paymentRequest.signature!==signature)paymentRequest={signature,key:newRequestKey()};
+ try{financeStatus('جاري تسجيل الدفعة...');const {data,error}=await client.rpc('record_nursery_payment',{...payload,p_request_key:paymentRequest.key});if(error)throw error;
+ const receipt=await client.rpc('nursery_payment_receipt',{p_branch:branch,p_payment:data});if(receipt.error)throw receipt.error;
+ const item=receipt.data?.[0];if(!item)throw new Error('تعذر جلب الإيصال');
+ const lines=[['حضانة الزهراء النموذجية','26 عامًا من الثقة والقيم والعطاء'],['رقم الإيصال',item.receipt_id],['رقم القيد',item.enrollment_number||'—'],['اسم الطفل',item.child_name],['رقم الفاتورة',item.invoice_id],['نوع المصروف',item.invoice_category],['المبلغ المحصل',`${Number(item.paid_amount).toFixed(2)} جنيه`],['تاريخ التحصيل',new Date(item.paid_at).toLocaleString('ar-EG')]];
+ const container=$('receiptContent');container.replaceChildren();for(const [label,value] of lines){const p=document.createElement('p');const b=document.createElement('strong');b.textContent=label+' : ';p.append(b,document.createTextNode(String(value)));container.append(p);}
+ show('receipt',true);financeStatus('تم تسجيل الدفعة بنجاح.');paymentRequest=null;await loadFinance(branch);
+ }catch(err){financeStatus('تعذر تأكيد التحصيل أو عرض الإيصال؛ راجع سجل الفاتورة قبل إعادة المحاولة. '+err.message);}
+ finally{button.disabled=false;}
+};
+$('printReceipt').onclick=()=>window.print();
+
+// V1.4 reporting: server-enforced finance permissions, no privileged data in client storage.
+const egp = value => `${Number(value||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})} ج.م`;
+function renderReportTable(target,headers,rows){
+ const table=document.createElement('table'); const head=document.createElement('tr');
+ for(const name of headers){const th=document.createElement('th');th.textContent=name;head.append(th);}table.append(head);
+ for(const values of rows){const tr=document.createElement('tr');for(const value of values){const td=document.createElement('td');td.textContent=String(value??'—');tr.append(td);}table.append(tr);}
+ $(target).replaceChildren(table);
+ if(!rows.length)$(target).textContent='لا توجد نتائج للفترة المحددة.';
+}
+$('loadOverdue').onclick=async()=>{
+ const branch=$('financeBranch').value,asOf=$('overdueDate').value;
+ if(!branch||!asOf){$('overdueReport').textContent='اختر الفرع والتاريخ.';return;}
+ $('overdueReport').textContent='جاري تحميل المتأخرات...';
+ const {data,error}=await client.rpc('finance_overdue',{p_branch:branch,p_as_of:asOf,p_limit:200});
+ if(error){$('overdueReport').textContent='تعذر عرض المتأخرات. راجع الصلاحيات وترحيل 014.';return;}
+ renderReportTable('overdueReport',['رقم القيد','الطفل','تاريخ الاستحقاق','الفاتورة','المسدد','المتبقي','أيام التأخير'],
+  (data||[]).map(r=>[r.enrollment_number,r.child_name,r.due_date,egp(r.invoice_amount),egp(r.paid_amount),egp(r.balance),r.days_overdue]));
+};
+$('loadMonthly').onclick=async()=>{
+ const branch=$('financeBranch').value,from=$('reportFrom').value,to=$('reportTo').value;
+ if(!branch||!from||!to||from>to){$('monthlyReport').textContent='اختر فترة شهرية صحيحة.';return;}
+ $('monthlyReport').textContent='جاري تحميل التقرير الشهري...';
+ const {data,error}=await client.rpc('finance_monthly_report',{p_branch:branch,p_start:`${from}-01`,p_end:`${to}-01`});
+ if(error){$('monthlyReport').textContent='تعذر عرض التقرير. الحد الأقصى 24 شهرًا؛ راجع الصلاحيات وترحيل 014.';return;}
+ renderReportTable('monthlyReport',['الشهر','فواتير مستحقة','مبالغ محصلة'],
+  (data||[]).map(r=>[r.month_start,egp(r.invoiced_amount),egp(r.received_amount)]));
+};
+const todayCairo=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+$('overdueDate').value=todayCairo;
+$('reportTo').value=todayCairo.slice(0,7);
+const year=Number(todayCairo.slice(0,4));$('reportFrom').value=`${year}-01`;
+
+// V1.5 attendance. Server RPCs enforce permissions and authorized pickup.
+let attendanceRequest=null;
+async function loadAttendance(branch){
+ const day=$('attendanceDate').value;
+ const [children,report]=await Promise.all([
+  client.rpc('attendance_children',{p_branch:branch}),
+  client.rpc('attendance_daily_report',{p_branch:branch,p_day:day})
+ ]);
+ if(children.error||report.error){$('attendanceReport').textContent='تعذر تحميل الحضور. تحقق من الصلاحيات وترحيل 015.';return;}
+ const sel=$('attendanceChild'),previous=sel.value;sel.replaceChildren();
+ for(const child of children.data||[]){const o=document.createElement('option');o.value=child.child_id;o.textContent=`${child.enrollment_number||'—'} — ${child.child_name} (${child.class_name})`;sel.append(o);}
+ if([...sel.options].some(o=>o.value===previous))sel.value=previous;
+ await loadPickupContacts();
+ renderReportTable('attendanceReport',['رقم القيد','الطفل','الفصل','آخر حركة اليوم','الوقت'],
+  (report.data||[]).map(r=>[r.enrollment_number,r.child_name,r.class_name,r.last_event==='in'?'حاضر':r.last_event==='out'?'انصرف':'لم يُسجل',r.last_event_at?new Date(r.last_event_at).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo'}):'—']));
+}
+async function loadPickupContacts(){
+ const branch=$('attendanceBranch').value,child=$('attendanceChild').value,sel=$('attendancePickup');sel.replaceChildren();
+ if(!branch||!child)return;
+ const {data,error}=await client.rpc('list_pickup_contacts',{p_branch:branch,p_child:child});
+ if(error){$('attendanceStatus').textContent='تعذر تحميل الأشخاص المصرح لهم بالاستلام.';return;}
+ for(const c of data||[]){const o=document.createElement('option');o.value=c.id;o.textContent=`${c.display_name} — ${c.relationship}`;sel.append(o);}
+}
+$('attendanceBranch').onchange=()=>loadAttendance($('attendanceBranch').value);
+$('attendanceRefresh').onclick=()=>loadAttendance($('attendanceBranch').value);
+$('attendanceChild').onchange=loadPickupContacts;
+$('attendanceKind').onchange=()=>{$('attendancePickup').disabled=$('attendanceKind').value==='in';};
+$('attendanceForm').onsubmit=async e=>{
+ e.preventDefault();const btn=e.currentTarget.querySelector('button');btn.disabled=true;
+ const payload={p_branch:$('attendanceBranch').value,p_child:$('attendanceChild').value,p_kind:$('attendanceKind').value,
+  p_pickup:$('attendanceKind').value==='out'?$('attendancePickup').value:null};
+ if(payload.p_kind==='out'&&!payload.p_pickup){$('attendanceStatus').textContent='لازم اختيار شخص استلام معتمد قبل الانصراف.';btn.disabled=false;return;}
+ const signature=JSON.stringify(payload);
+ if(!attendanceRequest||attendanceRequest.signature!==signature)attendanceRequest={signature,key:crypto.randomUUID()};
+ $('attendanceStatus').textContent='جاري التسجيل...';
+ try{const {error}=await client.rpc('record_attendance',{...payload,p_request:attendanceRequest.key});if(error)throw error;
+ attendanceRequest=null;$('attendanceStatus').textContent='تم تسجيل الحركة.';await loadAttendance(payload.p_branch);
+ }catch(err){$('attendanceStatus').textContent='لم يتم تأكيد التسجيل؛ راجع كشف اليوم قبل إعادة المحاولة. '+err.message;}
+ finally{btn.disabled=false;}
+};
+$('attendanceDate').value=todayCairo;
+$('attendancePickup').disabled=true;
+
+// V1.6 evaluation UI. All permission checks are performed in database RPCs.
+let selectedAssignment=null;
+function fillBranchSelect(id,roles){const el=$(id);el.replaceChildren();for(const r of roles){const o=document.createElement('option');o.value=r.branch_id;o.textContent=r.branch_name;el.append(o);}}
+function initEvaluationPanels(access){
+ const admin=[...new Map(access.filter(x=>['owner','manager','supervisor'].includes(x.role)).map(x=>[x.branch_id,x])).values()];
+ const parents=[...new Map(access.filter(x=>x.role==='parent').map(x=>[x.branch_id,x])).values()];
+ show('evaluationAdmin',!!admin.length);show('parentPanel',!!parents.length);
+ fillBranchSelect('evaluationBranch',admin);fillBranchSelect('parentBranch',parents);
+ if(admin.length)loadPendingEvaluations();if(parents.length)loadParentChildren();
+}
+$('evaluationForm').onsubmit=async e=>{
+ e.preventDefault();if(!selectedAssignment){$('evalStatus').textContent='اختاري المادة والفصل أولًا.';return;}
+ const p={p_branch:selectedAssignment.branch,p_child:$('evalChild').value,p_subject:selectedAssignment.subject,p_month:$('evalMonth').value+'-01',p_rating:Number($('evalRating').value),p_notes:$('evalNotes').value};
+ if(!p.p_child){$('evalStatus').textContent='اختاري طفلًا.';return;}
+ const {error}=await client.rpc('save_subject_evaluation',p);
+ $('evalStatus').textContent=error?'تعذر الحفظ: '+error.message:'تم حفظ التقييم وإرساله للاعتماد.';
+};
+async function loadPendingEvaluations(){const branch=$('evaluationBranch').value;if(!branch)return;
+ const target=$('pendingEvaluations');target.textContent='جاري التحميل...';
+ const {data,error}=await client.rpc('pending_subject_evaluations',{p_branch:branch,p_limit:100});
+ if(error){target.textContent='تعذر قراءة التقييمات؛ تحققي من الصلاحيات وترحيل 016.';return;}
+ target.replaceChildren();for(const item of data||[]){const box=document.createElement('div');box.className='assignment';
+ const p=document.createElement('p');p.textContent=`${item.child_name} — ${item.class_name} — ${item.subject_name} — ${item.month} — ${item.rating}/5 — ${item.notes}`;
+ const btn=document.createElement('button');btn.textContent='اعتماد';btn.onclick=async()=>{btn.disabled=true;const r=await client.rpc('approve_subject_evaluation',{p_evaluation:item.evaluation_id});if(r.error){btn.disabled=false;status('تعذر الاعتماد: '+r.error.message);}else await loadPendingEvaluations();};
+ box.append(p,btn);target.append(box);}if(!data?.length)target.textContent='لا توجد تقييمات تنتظر الاعتماد.';
+}
+$('loadPending').onclick=loadPendingEvaluations;
+$('evaluationBranch').onchange=loadPendingEvaluations;
+async function loadParentChildren(){const branch=$('parentBranch').value;if(!branch)return;
+ const {data,error}=await client.rpc('parent_my_children',{p_branch:branch});const select=$('parentChild');select.replaceChildren();
+ if(error){$('parentEvaluations').textContent='تعذر تحميل الأطفال.';return;}
+ for(const c of data||[]){const o=document.createElement('option');o.value=c.child_id;o.textContent=c.child_name+' — '+c.class_name;select.append(o);}
+ $('parentEvaluations').textContent=data?.length?'اختاري الطفل واضغطي عرض التقييمات.':'لا توجد ملفات أطفال مرتبطة بهذا الحساب.';
+}
+$('parentBranch').onchange=loadParentChildren;
+$('loadParentEvaluations').onclick=async()=>{const branch=$('parentBranch').value,child=$('parentChild').value;if(!child)return;
+ const {data,error}=await client.rpc('parent_approved_evaluations',{p_branch:branch,p_child:child});
+ if(error){$('parentEvaluations').textContent='تعذر عرض التقييمات.';return;}
+ renderReportTable('parentEvaluations',['المادة','الشهر','الدرجة','الملاحظات'],(data||[]).map(x=>[x.subject_name,x.month,x.rating+'/5',x.notes]));
+};
+$('evalMonth').value=todayCairo.slice(0,7);
+
+// MFA setup: clean up only stale, unverified TOTP factors; never store the secret.
+let mfaEnrollment = null;
+$('mfaCopy').onclick = async () => {
+  const input=$('mfaSecret');
+  try { if(!input.value) throw new Error('مفتاح فارغ'); if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(input.value);} else {input.focus();input.select();input.setSelectionRange(0,input.value.length);if(!document.execCommand('copy'))throw new Error('copy failed');} $('mfaStatus').textContent='تم نسخ مفتاح الإعداد ('+input.value.length+' حرفًا).'; }
+  catch(e) { input.focus(); input.select();input.setSelectionRange(0,input.value.length); $('mfaStatus').textContent='تم تحديد المفتاح كاملًا ('+input.value.length+' حرفًا)، اختر «نسخ».'; }
+};
+$('mfaStart').onclick = async () => {
+  $('mfaStart').disabled=true;
+  $('mfaStatus').textContent='جاري فحص وسائل التحقق القديمة...';
+  $('mfaQr').replaceChildren(); show('mfaManual',false); $('mfaSecret').value=''; mfaEnrollment=null;
+  try {
+    const {data:existing,error:listError}=await client.auth.mfa.listFactors();
+    if(listError)throw listError;
+    const verified=(existing?.totp||[]).find(f=>f.status==='verified');
+    if(verified){
+      $('mfaStatus').textContent='فيه وسيلة تحقق مفعلة بالفعل. لا يمكن إنشاء مفتاح جديد؛ استخدم رمز تطبيق التحقق المسجل أو تواصل مع مسؤول الحساب لإعادة ضبطها.';
+      return;
+    }
+    const stale=(existing?.all||existing?.totp||[]).filter(f=>f.factor_type==='totp' && f.status==='unverified');
+    for(const factor of stale){
+      const {error:removeError}=await client.auth.mfa.unenroll({factorId:factor.id});
+      if(removeError)throw new Error('تعذر إزالة محاولة التفعيل غير المكتملة: '+removeError.message);
+    }
+    const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'Alzahra owner'});
+    if(error)throw error;
+    mfaEnrollment=data;
+    const img=document.createElement('img');img.alt='رمز QR للتحقق بخطوتين';img.style='max-width:240px;width:100%;margin:16px auto;display:block';img.src=data.totp.qr_code;
+    $('mfaQr').replaceChildren(img);
+    $('mfaSecret').value=data.totp.secret;
+    show('mfaManual',true);
+    $('mfaStatus').textContent='استخدم مفتاح الإعداد اليدوي في Google Authenticator، وبعد ظهور الكود اكتبه هنا.';
+  } catch(e) { $('mfaStatus').textContent='تعذر تجهيز التحقق: '+e.message; }
+  finally { $('mfaStart').disabled=false; }
+};
+$('mfaVerify').onclick = async () => {
+  if(!mfaEnrollment){$('mfaStatus').textContent='أنشئ رمز QR أولًا';return;}
+  const code=$('mfaCode').value.trim();
+  if(!/^\d{6}$/.test(code)){$('mfaStatus').textContent='أدخل 6 أرقام';return;}
+  const {data:challenge,error:e1}=await client.auth.mfa.challenge({factorId:mfaEnrollment.id});
+  if(e1){$('mfaStatus').textContent=e1.message;return;}
+  const {error:e2}=await client.auth.mfa.verify({factorId:mfaEnrollment.id,challengeId:challenge.id,code});
+  if(e2){$('mfaStatus').textContent=e2.message;return;}
+  $('mfaQr').replaceChildren();$('mfaCode').value='';$('mfaSecret').value='';show('mfaManual',false);mfaEnrollment=null;
+  show('mfaPanel',false);$('mfaStatus').textContent='';
+  const {data:{user}}=await client.auth.getUser();
+  if(user)await loadDashboard(user);
+};
+try { connect(); } catch(e) { status('تعذر بدء التطبيق: '+e.message); }
+</script></body></html>
